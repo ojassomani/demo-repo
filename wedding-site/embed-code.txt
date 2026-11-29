@@ -288,6 +288,12 @@ a { color: inherit; }
 .close .couple { font-family: var(--font-display); font-style: italic; font-weight: 600; font-size: 25px; }
 .close .from { font-size: 14.5px; color: var(--ink-soft); max-width: 30ch; margin: 0; }
 
+/* A very tall box (e.g. Google Sites): pages stack at their natural size from the top instead of centring */
+body:not(.opened) .book { visibility: hidden; }
+html.tall .book { scroll-snap-type: none; }
+html.tall .page { height: var(--pageh); }
+html.tall .cover { bottom: auto; height: var(--pageh); }
+
 @media (prefers-reduced-motion: reduce) {
   .blooms.front, .ring, .next svg, .tassel svg, .finger, .badge svg, .pin, .loader i { animation: none; }
 }
@@ -926,9 +932,13 @@ document.querySelectorAll("[data-art]").forEach(el => {
 /* ================= Fit the 390x760 stage to the screen, or to the Google Sites box ================= */
 const book = document.getElementById("book");
 function fit() {
+  const root = document.documentElement;
   const W = book.clientWidth || innerWidth, H = book.clientHeight || innerHeight;
   const s = Math.min(W / 390, H / 760, 1.35);
-  document.documentElement.style.setProperty("--s", s.toFixed(4));
+  const tall = H > 760 * s * 1.15;
+  root.style.setProperty("--s", s.toFixed(4));
+  root.style.setProperty("--pageh", Math.round(760 * s) + "px");
+  root.classList.toggle("tall", tall);
 }
 fit();
 addEventListener("resize", fit);
@@ -987,6 +997,8 @@ Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Pro
 document.getElementById("openBook").addEventListener("click", () => {
   if (opened) return;
   opened = true;
+  document.body.classList.add("opened");
+  if (window.pageIO) { pageIO.disconnect(); document.querySelectorAll(".page").forEach(p => pageIO.observe(p)); }
   cover.classList.add("opening");
   setTimeout(() => { cover.classList.add("zoom"); petalRain(36); }, 1150);
   setTimeout(() => { cover.hidden = true; document.getElementById("home").classList.add("in"); }, 2050);
@@ -994,16 +1006,16 @@ document.getElementById("openBook").addEventListener("click", () => {
 
 /* Each page animates in when it arrives */
 if ("IntersectionObserver" in window) {
-  const io = new IntersectionObserver(entries => entries.forEach(e => {
+  window.pageIO = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting && opened) e.target.classList.add("in");
   }), { root: book, threshold: 0.55 });
-  document.querySelectorAll(".page").forEach(p => io.observe(p));
+  document.querySelectorAll(".page").forEach(p => pageIO.observe(p));
 } else {
   document.querySelectorAll(".page").forEach(p => p.classList.add("in"));
 }
 document.querySelectorAll("[data-next]").forEach(b => b.addEventListener("click", () => {
   const next = b.closest(".page").nextElementSibling;
-  if (next) book.scrollTo({ top: next.offsetTop, behavior: "smooth" });
+  if (next) next.scrollIntoView({ behavior: "smooth", block: "start" });
 }));
 
 /* ================= Save the date: pull the tassel ================= */
