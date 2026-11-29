@@ -892,10 +892,18 @@ const book = document.getElementById("book");
 function fit() {
   const root = document.documentElement;
   const W = book.clientWidth || innerWidth, H = book.clientHeight || innerHeight;
-  const s = Math.min(W / 390, H / 760, 1.35);
+  const N = document.querySelectorAll(".page").length;
+  const natural = Math.min(W / 390, 1.35);
+  let s = Math.min(natural, H / 760), tall = false;
+  if (H > 760 * s * 1.15) {
+    /* Box taller than one screen (Google Sites): stack the pages and shrink them just enough
+       that all of them, RSVP included, fit inside the box. Below about half size, scroll instead. */
+    tall = true;
+    s = Math.max(Math.min(natural, H / (N * 760)), natural * 0.55);
+  }
   root.style.setProperty("--s", s.toFixed(4));
-  root.style.setProperty("--pageh", Math.round(760 * s) + "px");
-  root.classList.toggle("tall", H > 760 * s * 1.15);
+  root.style.setProperty("--pageh", Math.floor(760 * s) + "px");
+  root.classList.toggle("tall", tall);
 }
 fit();
 addEventListener("resize", fit);
